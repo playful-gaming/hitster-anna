@@ -196,6 +196,49 @@
       font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums;
     }
 
+    /* GIF STAGE IN MYSTERY PLAYER */
+    .gif-stage {
+      position: relative;
+      width: 224px;
+      height: 224px;
+      border-radius: 18px;
+      overflow: hidden;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .gif-stage img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .gif-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(14, 14, 17, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.2s ease;
+    }
+    .gif-stage.playing .gif-overlay {
+      opacity: 0;
+      pointer-events: none;
+    }
+    .gif-play-pill {
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .gif-play-pill svg { width: 26px; height: 26px; }
+
     /* REVEALED HITSTER CARD (iOS Safari bullet-proof absolute inset inside 1:1 square) */
     .reveal-frame {
       position: relative;
@@ -323,9 +366,12 @@
     <section id="view-play" class="view">
       <div class="card-badge" id="play-card-badge">KARTE #000</div>
 
-      <div class="record paused" id="vinyl-disc">
-        <div class="record-icon" id="vinyl-icon">
-          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+      <div class="gif-stage" id="gif-stage">
+        <img id="play-gif" src="gifs/01_pingu.gif" alt="Party GIF" />
+        <div class="gif-overlay">
+          <div class="gif-play-pill" id="gif-play-icon">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+          </div>
         </div>
       </div>
 
@@ -398,6 +444,43 @@
 
       // Matte print-accurate Hitster solid colors (matching physical cards!)
       const CARD_COLORS = ['#f04e7c', '#2ec48f', '#f4b938', '#38a7f0', '#9f7aea', '#f47b54'];
+
+      // 15 locally hosted party GIFs (zero broken external links!) using Shuffle-Bag for maximum variety
+      const GIF_POOL = [
+        'gifs/01_pingu.gif',
+        'gifs/02_cookie_monster.gif',
+        'gifs/04_carlton.gif',
+        'gifs/05_michael_scott.gif',
+        'gifs/06_spongebob.gif',
+        'gifs/07_rock_dance.gif',
+        'gifs/09_animal_party.gif',
+        'gifs/10_cat_jam.gif',
+        'gifs/12_pedro_raccoon.gif',
+        'gifs/13_corgi_dance.gif',
+        'gifs/14_dog_party.gif',
+        'gifs/15_party_parrot.gif',
+        'gifs/16_duck_dance.gif',
+        'gifs/17_disco_dance.gif',
+        'gifs/18_kermit_dance.gif',
+        'gifs/19_elmo_dance.gif'
+      ];
+      let gifBag = [];
+      let lastGif = null;
+
+      function nextGif() {
+        if (gifBag.length === 0) {
+          gifBag = GIF_POOL.slice();
+          for (let i = gifBag.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [gifBag[i], gifBag[j]] = [gifBag[j], gifBag[i]];
+          }
+          if (gifBag.length > 1 && gifBag[gifBag.length - 1] === lastGif) {
+            [gifBag[0], gifBag[gifBag.length - 1]] = [gifBag[gifBag.length - 1], gifBag[0]];
+          }
+        }
+        lastGif = gifBag.pop();
+        return lastGif;
+      }
 
       const ICON_PLAY = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>';
       const ICON_PAUSE = '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>';
@@ -474,11 +557,10 @@
       }
 
       function setPlayUI(isPlaying, statusMsg) {
-        const disc = document.getElementById('vinyl-disc');
-        const icon = document.getElementById('vinyl-icon');
+        const stage = document.getElementById('gif-stage');
+        const icon = document.getElementById('gif-play-icon');
         const btn = document.getElementById('btn-toggle-play');
-        disc.classList.toggle('spinning', isPlaying);
-        disc.classList.toggle('paused', !isPlaying);
+        stage.classList.toggle('playing', isPlaying);
         icon.innerHTML = isPlaying ? ICON_PAUSE : ICON_PLAY;
         btn.textContent = isPlaying ? 'Pause' : 'Abspielen';
         if (statusMsg) document.getElementById('play-status').textContent = statusMsg;
@@ -498,6 +580,7 @@
         currentAudioUrl = null;
 
         document.getElementById('play-card-badge').textContent = 'KARTE #' + String(song.c).padStart(3, '0');
+        document.getElementById('play-gif').src = nextGif();
         document.getElementById('progress-fill').style.width = '0%';
         document.getElementById('time-cur').textContent = '0:00';
         document.getElementById('time-tot').textContent = '0:30';
@@ -642,7 +725,7 @@
       document.getElementById('btn-stop-scan').addEventListener('click', () => { stopScanner(); showView('view-home'); });
 
       document.getElementById('btn-toggle-play').addEventListener('click', togglePlay);
-      document.getElementById('vinyl-disc').addEventListener('click', togglePlay);
+      document.getElementById('gif-stage').addEventListener('click', togglePlay);
       document.getElementById('btn-replay').addEventListener('click', () => {
         if (!currentAudioUrl) return togglePlay();
         audio.currentTime = 0;
